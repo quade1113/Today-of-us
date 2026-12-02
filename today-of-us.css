@@ -18,7 +18,7 @@
 .tou-when{text-align:center}
 .tou-when strong{display:block;font-family:var(--tou-serif);font-style:italic;font-size:22px;font-synthesis:none}
 .tou-when small{font-size:11px;letter-spacing:1px;color:var(--tou-muted)}
-.tou-card{padding:22px 20px;border-radius:26px;background:linear-gradient(165deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 40%,rgba(255,255,255,.2)),var(--tou-card);border:.5px solid var(--tou-edge);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 14px 34px -18px rgba(40,64,110,.45);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+.tou-card{padding:22px 20px;border-radius:26px;background:var(--tou-sheen,linear-gradient(165deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 40%,rgba(255,255,255,.2))),var(--tou-card);border:.5px solid var(--tou-edge);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),var(--tou-shadow,0 14px 34px -18px rgba(40,64,110,.45));-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
 .tou-title{font-family:var(--tou-title-font);font-size:40px;text-align:center;margin-bottom:12px}
 .tou-row{display:flex;gap:12px;padding:11px 0;border-top:.5px solid var(--tou-line)}
 .tou-row:first-child{border-top:0}
@@ -34,4 +34,8 @@
 .tou-actions{display:flex;gap:10px}
 .tou-actions button{flex:1;padding:12px;border-radius:14px;font-size:14px;font-weight:600;cursor:pointer;border:.5px solid var(--tou-edge)}
 .tou-write{background:var(--tou-card);color:var(--tou-ink)}
-.tou-save{background:var(--tou-accent);color:#fff;border-color:transparent!important}
+.tou-save{background:var(--tou-accent);color:var(--tou-accent-ink,#fff);border-color:transparent!important}
+
+/* auto theme: inherit the host page's typography; title uses the page's heading font */
+.tou-auto .tou-title{font-size:34px;font-weight:600}
+.tou-dark .tou-nav button,.tou-dark .tou-write{color:var(--tou-ink)}

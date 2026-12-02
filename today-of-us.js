@@ -1,5 +1,5 @@
 /*!
- * Today of Us · 今天的我们  v1.0.0
+ * Today of Us · 今天的我们  v1.1.0
  * A little page a day: gather what happened on a date from your own app's data,
  * and let an AI companion write a short note about it.
  * MIT License
@@ -48,6 +48,7 @@
   var sources = [];
   var opts = {
     lang: 'zh',
+    theme: 'default',            // 'default' | 'auto' (blend into the host page)
     names: { me: 'You', companion: 'Companion' },
     persona: '',                 // extra system prompt describing the companion
     storagePrefix: 'todayOfUs',  // localStorage key prefix for saved notes
@@ -143,7 +144,7 @@
   async function renderImage(k) {
     k = k || dayKey();
     var g = gather(k), d = parseKey(k), W = 1080;
-    var style = getComputedStyle(document.documentElement);
+    var style = getComputedStyle(document.querySelector('.tou') || document.documentElement);
     var ink = (style.getPropertyValue('--tou-ink') || '').trim() || '#2c4166', soft = (style.getPropertyValue('--tou-muted') || '').trim() || '#7186a5';
     try { await document.fonts.ready; } catch (_) {}
     var c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = 10;
@@ -172,6 +173,58 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
 
+  // ---------------------------------------------------------------- auto theme
+  // Reads the host page around the mount point (text colour, fonts, background
+  // brightness, button colour) and derives the --tou-* variables from it.
+  function parseColor(str) {
+    var m = String(str || '').match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)/);
+    if (!m) return null;
+    var a = m[4] == null ? 1 : (String(m[4]).slice(-1) === '%' ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+    return [+m[1], +m[2], +m[3], a];
+  }
+  function rgba(c, a) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + a + ')'; }
+  function luminance(c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+  function backgroundBehind(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var cs = getComputedStyle(n), c = parseColor(cs.backgroundColor);
+      if (c && c[3] > 0.5) return c;
+      var g = (cs.backgroundImage || '').match(/rgba?\([^)]+\)/g);           // first colour of a gradient
+      if (g && g.length) { var gc = parseColor(g[Math.floor(g.length / 2)]); if (gc && gc[3] > 0.3) return gc; }
+      if (cs.backgroundImage && cs.backgroundImage.indexOf('url(') >= 0) return null; // photo: decide from text colour
+    }
+    return parseColor(getComputedStyle(document.documentElement).backgroundColor) || [255, 255, 255, 1];
+  }
+  function applyAutoTheme(host) {
+    // read the page *around* the widget (the widget itself sets its own colours and fonts)
+    var ctx = host.parentElement || document.body, cs = getComputedStyle(ctx), ink = parseColor(cs.color) || [44, 65, 102, 1];
+    var bg = backgroundBehind(ctx), dark = bg ? luminance(bg) < 0.35 : luminance(ink) > 0.5;
+    var heading = document.querySelector('h1, h2, h3'), headFont = heading ? getComputedStyle(heading).fontFamily : cs.fontFamily;
+    var accent = null;
+    Array.prototype.some.call(document.querySelectorAll('button, .btn, [role=button], a'), function (b) {
+      if (host.contains(b)) return false;
+      var bcs = getComputedStyle(b), c = parseColor(bcs.backgroundColor);
+      if (c && c[3] > 0.6 && Math.abs(luminance(c) - (bg ? luminance(bg) : 0.5)) > 0.15) { accent = c; return true; }
+      return false;
+    });
+    if (!accent) accent = ink;
+    var v = {
+      '--tou-ink': rgba(ink, 1), '--tou-soft': rgba(ink, 0.82), '--tou-muted': rgba(ink, 0.6), '--tou-line': rgba(ink, 0.14),
+      '--tou-body': cs.fontFamily, '--tou-serif': headFont, '--tou-title-font': headFont,
+      '--tou-accent': rgba(accent, 1), '--tou-accent-ink': luminance(accent) > 0.45 ? '#1d2433' : '#ffffff',
+      '--tou-card': dark ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.42)',
+      '--tou-edge': dark ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.7)',
+      '--tou-sheen': dark ? 'linear-gradient(165deg,rgba(255,255,255,.10),rgba(255,255,255,0) 45%)' : 'linear-gradient(165deg,rgba(255,255,255,.5),rgba(255,255,255,.1) 40%,rgba(255,255,255,.18))',
+      '--tou-shadow': dark ? '0 14px 34px -18px rgba(0,0,0,.7)' : '0 14px 34px -18px ' + rgba(ink, 0.35)
+    };
+    Object.keys(v).forEach(function (k) { host.style.setProperty(k, v[k]); });
+    host.classList.add('tou-auto'); host.classList.toggle('tou-dark', dark);
+    return { dark: dark, ink: v['--tou-ink'], accent: v['--tou-accent'], font: cs.fontFamily };
+  }
+  function clearAutoTheme(host) {
+    ['--tou-ink', '--tou-soft', '--tou-muted', '--tou-line', '--tou-body', '--tou-serif', '--tou-title-font', '--tou-accent', '--tou-accent-ink', '--tou-card', '--tou-edge', '--tou-sheen', '--tou-shadow'].forEach(function (k) { host.style.removeProperty(k); });
+    host.classList.remove('tou-auto', 'tou-dark');
+  }
+
   // ---------------------------------------------------------------- UI
   function mount(target, mountOpts) {
     var host = typeof target === 'string' ? document.querySelector(target) : target;
@@ -179,6 +232,8 @@
     mountOpts = mountOpts || {};
     var current = mountOpts.date || dayKey(), busy = false;
     host.classList.add('tou');
+    var theme = mountOpts.theme || opts.theme;
+    function applyTheme() { if (theme === 'auto') return applyAutoTheme(host); clearAutoTheme(host); return null; }
     host.innerHTML =
       '<div class="tou-nav"><button type="button" class="tou-prev" aria-label="previous day">‹</button><div class="tou-when"><strong></strong><small></small></div><button type="button" class="tou-next" aria-label="next day">›</button></div>' +
       '<section class="tou-card"><div class="tou-title"></div><div class="tou-rows"></div><div class="tou-summary"></div></section>' +
@@ -212,20 +267,26 @@
     $('.tou-next').onclick = function () { var n = addDays(current, 1); if (n <= dayKey()) { current = n; render(); } };
     $('.tou-write').onclick = function () { write(true); };
     $('.tou-save').onclick = function () { saveImage(current); };
+    applyTheme();
     render();
-    return { render: render, setDate: function (k) { current = k; render(); }, get date() { return current; } };
+    return {
+      render: render,
+      setDate: function (k) { current = k; render(); },
+      setTheme: function (name) { theme = name; return applyTheme(); },   // 'default' | 'auto'; call again after the host page changes its look
+      get date() { return current; }
+    };
   }
 
   function configure(o) {
     o = o || {};
     if (o.ai) { opts.ai = Object.assign({}, opts.ai, o.ai); }
     if (o.names) { opts.names = Object.assign({}, opts.names, o.names); }
-    ['lang', 'persona', 'storagePrefix', 'autoWriteAfterHour', 'onChange'].forEach(function (k) { if (o[k] !== undefined) opts[k] = o[k]; });
+    ['lang', 'theme', 'persona', 'storagePrefix', 'autoWriteAfterHour', 'onChange'].forEach(function (k) { if (o[k] !== undefined) opts[k] = o[k]; });
     return api;
   }
 
   var api = {
-    version: '1.0.0',
+    version: '1.1.0',
     configure: configure,
     addSource: addSource,
     removeSource: removeSource,
@@ -235,6 +296,7 @@
     renderImage: renderImage,
     saveImage: saveImage,
     mount: mount,
+    applyAutoTheme: applyAutoTheme,
     helpers: helpers,
     dayKey: dayKey,
     addDays: addDays
