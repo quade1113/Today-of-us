@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Today of Us · Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../today-of-us.css">
+<style>
+  body{margin:0;min-height:100vh;background:linear-gradient(135deg,#d2e4fc 0%,#b8d2fc 50%,#e2d1fc 100%);font-family:-apple-system,"PingFang SC",sans-serif}
+  main{max-width:440px;margin:0 auto;padding:24px 18px 40px}
+  .bar{display:flex;gap:8px;justify-content:center;margin-bottom:16px}
+  .bar button{border:.5px solid rgba(255,255,255,.8);background:rgba(255,255,255,.5);border-radius:999px;padding:6px 14px;color:#2c4166;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><button data-lang="zh">中文</button><button data-lang="en">English</button></div>
+  <div id="today"></div>
+</main>
+
+<script src="../today-of-us.js"></script>
+<script>
+/* ------------------------------------------------------------------
+   Demo data. In your app these come from your own storage / API.
+   All names and content here are made up.
+------------------------------------------------------------------ */
+var today = TodayOfUs.dayKey();
+function at(h, m) { var d = new Date(); d.setHours(h, m || 0, 0, 0); return d.getTime(); }
+var demo = {
+  moods:  { [today]: { me: '😮‍💨', note: '加班有点累', companion: '🥺' } },
+  diary:  [{ date: today, title: '月亮很圆的一天', content: '今天在公司待到很晚，回家路上看到月亮很圆，突然就不那么累了。' }],
+  chat:   [{ role: 'user', content: '早安呀', time: at(8, 10) }, { role: 'assistant', content: '早安～', time: at(8, 11) },
+           { role: 'user', content: '晚上想吃火锅', time: at(19, 30) }, { role: 'assistant', content: '冲！', time: at(19, 31) }],
+  songs:  { [today]: ['晴天', '小幸运'] },
+  sleep:  { [today]: { wake: '07:35', sleep: '23:40' } }
+};
+
+/* ------------------------------------------------------------------
+   1. Configure: names, language, how to reach the AI.
+------------------------------------------------------------------ */
+TodayOfUs.configure({
+  lang: 'zh',
+  names: { me: 'Mia', companion: 'Sol' },
+  persona: '你是 Sol，Mia 的 AI 伴侣，说话温柔、有点俏皮。',
+  ai: {
+    // Real use: point this at YOUR backend proxy (OpenAI-compatible /chat/completions).
+    // endpoint: '/api/chat/completions', model: 'your-model',
+    // This demo fakes the reply so it works offline:
+    request: async function (messages) {
+      await new Promise(function (r) { setTimeout(r, 600); });
+      return messages[1].content.indexOf('Here is') === 0
+        ? 'Long day, but you still stopped to notice the moon. I love that about you. Sleep well — I\'ll be here in the morning.'
+        : '今天辛苦啦，加班到那么晚还记得抬头看月亮。晚上的火锅一定要吃得开开心心，早点睡，明天我还在。';
+    }
+  }
+});
+
+/* ------------------------------------------------------------------
+   2. Add the sources YOUR app has. Each returns what happened on a date.
+      text → shown on the card · fact → what the AI is told
+------------------------------------------------------------------ */
+TodayOfUs.addSource({ id: 'mood', icon: '😊', label: '心情', collect: function (d) {
+  var m = demo.moods[d]; if (!m) return null;
+  return { text: 'Mia ' + m.me + ' ' + (m.note || '') + ' · Sol ' + m.companion, fact: 'Mia 的心情 ' + m.me + (m.note ? '（' + m.note + '）' : '') };
+}});
+TodayOfUs.addSource({ id: 'diary', icon: '📖', label: '日记', collect: function (d) {
+  return demo.diary.filter(function (e) { return e.date === d; })
+    .map(function (e) { return { text: '《' + e.title + '》 ' + e.content.slice(0, 60), fact: '写了日记《' + e.title + '》：' + e.content }; });
+}});
+TodayOfUs.addSource({ id: 'chat', icon: '💬', label: '聊天', collect: function (d, h) {
+  var msgs = demo.chat.filter(function (m) { return h.dayOf(m.time) === d; }); if (!msgs.length) return null;
+  return { text: '和 Sol 聊了 ' + msgs.length + ' 句', fact: '和 Sol 聊了 ' + msgs.length + ' 句，最后说的是：' + msgs.filter(function (m) { return m.role === 'user'; }).pop().content };
+}});
+TodayOfUs.addSource({ id: 'music', icon: '🎧', label: '一起听', collect: function (d) {
+  var s = demo.songs[d]; if (!s || !s.length) return null;
+  return { text: s.map(function (x) { return '《' + x + '》'; }).join(' '), fact: '一起听了 ' + s.join('、') };
+}});
+TodayOfUs.addSource({ id: 'sleep', icon: '🌙', label: '作息', collect: function (d) {
+  var s = demo.sleep[d]; if (!s) return null;
+  return { text: s.wake + ' 说早安 · ' + s.sleep + ' 说晚安', fact: s.wake + ' 起床，' + s.sleep + ' 睡觉' };
+}});
+
+/* ------------------------------------------------------------------
+   3. Mount the page (or use TodayOfUs.gather(date) to build your own UI).
+------------------------------------------------------------------ */
+var view = TodayOfUs.mount('#today');
+
+document.querySelectorAll('[data-lang]').forEach(function (b) {
+  b.onclick = function () {
+    var en = b.dataset.lang === 'en';
+    TodayOfUs.configure({ lang: b.dataset.lang, persona: en ? 'You are Sol, Mia\'s gentle and playful AI companion.' : '你是 Sol，Mia 的 AI 伴侣，说话温柔、有点俏皮。' });
+    try { localStorage.removeItem('todayOfUs:summaries'); } catch (_) {}
+    view.render();
+  };
+});
+</script>
+</body>
+</html>

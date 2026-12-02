@@ -1,0 +1,37 @@
+/* Today of Us · default look. Override the --tou-* variables to match your app. */
+.tou{
+  --tou-ink:#2c4166;
+  --tou-soft:#4f6a98;
+  --tou-muted:#7186a5;
+  --tou-line:rgba(96,126,178,.18);
+  --tou-card:rgba(255,255,255,.55);
+  --tou-edge:rgba(255,255,255,.8);
+  --tou-accent:#5f7fb8;
+  --tou-title-font:'Pinyon Script','Great Vibes',Georgia,cursive;
+  --tou-serif:'Cormorant Garamond',Georgia,serif;
+  --tou-body:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+  display:flex;flex-direction:column;gap:14px;color:var(--tou-ink);font-family:var(--tou-body)
+}
+.tou-nav{display:flex;align-items:center;justify-content:space-between}
+.tou-nav button{width:38px;height:38px;border-radius:50%;border:.5px solid var(--tou-edge);background:var(--tou-card);color:var(--tou-ink);font-size:20px;cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tou-nav button[disabled]{opacity:.3;cursor:default}
+.tou-when{text-align:center}
+.tou-when strong{display:block;font-family:var(--tou-serif);font-style:italic;font-size:22px;font-synthesis:none}
+.tou-when small{font-size:11px;letter-spacing:1px;color:var(--tou-muted)}
+.tou-card{padding:22px 20px;border-radius:26px;background:linear-gradient(165deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 40%,rgba(255,255,255,.2)),var(--tou-card);border:.5px solid var(--tou-edge);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),0 14px 34px -18px rgba(40,64,110,.45);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+.tou-title{font-family:var(--tou-title-font);font-size:40px;text-align:center;margin-bottom:12px}
+.tou-row{display:flex;gap:12px;padding:11px 0;border-top:.5px solid var(--tou-line)}
+.tou-row:first-child{border-top:0}
+.tou-row i{font-style:normal;font-size:18px;width:26px;text-align:center;flex:0 0 auto;line-height:1.4}
+.tou-row b{display:block;font-size:11px;font-weight:600;letter-spacing:1.5px;color:var(--tou-muted);margin-bottom:3px}
+.tou-row p{margin:0;font-size:14px;line-height:1.55}
+.tou-empty{text-align:center;font-size:13px;color:var(--tou-muted);padding:18px 0}
+.tou-summary{margin-top:14px;padding-top:16px;border-top:.5px solid var(--tou-line)}
+.tou-summary:empty{display:none}
+.tou-summary p{margin:0;font-family:var(--tou-serif);font-size:17px;line-height:1.6;font-synthesis:none}
+.tou-summary small{display:block;margin-top:8px;font-size:10px;letter-spacing:2px;color:var(--tou-muted);text-align:right;text-transform:uppercase}
+.tou-summary.tou-loading p{opacity:.5}
+.tou-actions{display:flex;gap:10px}
+.tou-actions button{flex:1;padding:12px;border-radius:14px;font-size:14px;font-weight:600;cursor:pointer;border:.5px solid var(--tou-edge)}
+.tou-write{background:var(--tou-card);color:var(--tou-ink)}
+.tou-save{background:var(--tou-accent);color:#fff;border-color:transparent!important}
