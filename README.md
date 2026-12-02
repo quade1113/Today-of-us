@@ -94,17 +94,24 @@ Everything stays in the browser. Only the `fact` strings of the day you ask abou
 
 | Method | What it does |
 |---|---|
-| `configure(options)` | `lang`, `names`, `persona`, `ai`, `autoWriteAfterHour`, `storagePrefix`, `onChange(date, note)` |
+| `configure(options)` | `lang`, `theme` (`'default'` / `'auto'`), `names`, `persona`, `ai`, `autoWriteAfterHour`, `storagePrefix`, `onChange(date, note)` |
 | `addSource(source)` / `removeSource(id)` | plug data in / out |
 | `gather(date?)` | `{ date, rows, facts, summary }` — build your own UI with this |
 | `writeSummary(date?)` | ask the AI for the day's note, returns the text |
 | `getSummary(date?)` | cached note or `''` |
-| `mount(el, { date?, autoWrite? })` | render the default page; returns `{ render(), setDate(key) }` |
+| `mount(el, { date?, autoWrite?, theme? })` | render the page; returns `{ render(), setDate(key), setTheme(name) }` |
 | `renderImage(date?)` / `saveImage(date?)` | PNG blob / share or download it |
 
 ### Theming
 
-Override the CSS variables on `.tou`: `--tou-ink`, `--tou-soft`, `--tou-muted`, `--tou-card`, `--tou-edge`, `--tou-accent`, `--tou-title-font`, `--tou-serif`, `--tou-body`.
+Four ways, from zero effort to full control:
+
+1. **Default** — the frosted-blue card you see above.
+2. **Auto** — `TodayOfUs.mount('#today', { theme: 'auto' })` reads the page around it (text colour, fonts, light or dark background, button colour) and blends in. Call `view.setTheme('auto')` again if your page changes its look (e.g. dark mode).
+3. **CSS variables** — override on `.tou`: `--tou-ink`, `--tou-soft`, `--tou-muted`, `--tou-card`, `--tou-edge`, `--tou-accent`, `--tou-accent-ink`, `--tou-title-font`, `--tou-serif`, `--tou-body`, `--tou-sheen`, `--tou-shadow`.
+4. **Your own UI** — skip `mount()` and draw `TodayOfUs.gather(date)` yourself.
+
+<p align="center"><img src="docs/auto-theme.jpg" width="640" alt="default vs auto theme on a dark site and a paper-style site"></p>
 
 ---
 
@@ -189,17 +196,24 @@ TodayOfUs.configure({ ai: { request: async (messages) => { /* 调用任何接口
 
 | 方法 | 作用 |
 |---|---|
-| `configure(options)` | `lang`、`names`、`persona`、`ai`、`autoWriteAfterHour`、`storagePrefix`、`onChange(日期, 小结)` |
+| `configure(options)` | `lang`、`theme`（`'default'` / `'auto'`）、`names`、`persona`、`ai`、`autoWriteAfterHour`、`storagePrefix`、`onChange(日期, 小结)` |
 | `addSource(source)` / `removeSource(id)` | 接入 / 移除数据来源 |
 | `gather(date?)` | 返回 `{ date, rows, facts, summary }`，可以用它自己画界面 |
 | `writeSummary(date?)` | 让 AI 写这一天的小结，返回文字 |
 | `getSummary(date?)` | 已保存的小结，没有则为 `''` |
-| `mount(el, { date?, autoWrite? })` | 渲染默认页面，返回 `{ render(), setDate(日期) }` |
+| `mount(el, { date?, autoWrite?, theme? })` | 渲染页面，返回 `{ render(), setDate(日期), setTheme(名字) }` |
 | `renderImage(date?)` / `saveImage(date?)` | 生成 PNG / 分享或下载 |
 
 ### 换成你的风格
 
-在 `.tou` 上覆盖这些 CSS 变量：`--tou-ink`、`--tou-soft`、`--tou-muted`、`--tou-card`、`--tou-edge`、`--tou-accent`、`--tou-title-font`、`--tou-serif`、`--tou-body`。
+四种方式，从完全不用改到完全自己做：
+
+1. **默认样式**：就是上面那张雾蓝玻璃卡片。
+2. **自动适配**：`TodayOfUs.mount('#today', { theme: 'auto' })`，会读取它所在位置的文字颜色、字体、背景深浅、按钮颜色，自动融进你的网页。网页换了样子（比如切到深色模式）后，再调用一次 `view.setTheme('auto')` 就行。
+3. **改 CSS 变量**：在 `.tou` 上覆盖 `--tou-ink`、`--tou-soft`、`--tou-muted`、`--tou-card`、`--tou-edge`、`--tou-accent`、`--tou-accent-ink`、`--tou-title-font`、`--tou-serif`、`--tou-body`、`--tou-sheen`、`--tou-shadow`。
+4. **自己画界面**：不调用 `mount()`，用 `TodayOfUs.gather(date)` 拿到数据，按你的设计自己画。
+
+<p align="center"><img src="docs/auto-theme.jpg" width="640" alt="默认样式与自动适配（深色网页、手帐风网页）对比"></p>
 
 ---
 

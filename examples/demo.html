@@ -10,12 +10,26 @@
   body{margin:0;min-height:100vh;background:linear-gradient(135deg,#d2e4fc 0%,#b8d2fc 50%,#e2d1fc 100%);font-family:-apple-system,"PingFang SC",sans-serif}
   main{max-width:440px;margin:0 auto;padding:24px 18px 40px}
   .bar{display:flex;gap:8px;justify-content:center;margin-bottom:16px}
-  .bar button{border:.5px solid rgba(255,255,255,.8);background:rgba(255,255,255,.5);border-radius:999px;padding:6px 14px;color:#2c4166;cursor:pointer}
+  .bar button{border:.5px solid rgba(255,255,255,.8);background:rgba(255,255,255,.5);border-radius:999px;padding:6px 14px;color:#2c4166;cursor:pointer;font:inherit;font-size:13px}
+  .bar{flex-wrap:wrap}
+  /* two pretend "host websites" to show theme: 'auto' */
+  body.site-night{background:radial-gradient(ellipse at 50% 0%,#2a2540,#12131c 70%);color:#ece7f6;font-family:Georgia,'Songti SC',serif}
+  body.site-night h1{font-family:'Playfair Display',Georgia,serif}
+  body.site-night .site-btn{background:#d8b46a;color:#1d1a12}
+  body.site-paper{background:#f3ead8;color:#4a3b2a;font-family:'Courier New','Kaiti SC',monospace}
+  body.site-paper h1{font-family:'Courier New',monospace}
+  body.site-paper .site-btn{background:#8a5a3b;color:#fff}
+  .site-head{display:none;text-align:center;margin:0 0 14px}
+  body.site-night .site-head,body.site-paper .site-head{display:block}
+  .site-head h1{margin:0;font-size:26px;font-weight:600}
+  .site-btn{border:0;border-radius:10px;padding:6px 12px;margin-top:8px;font:inherit;font-size:12px}
 </style>
 </head>
 <body>
 <main>
   <div class="bar"><button data-lang="zh">中文</button><button data-lang="en">English</button></div>
+  <div class="bar"><button data-site="">默认样式</button><button data-site="night">自动适配 · 深夜网页</button><button data-site="paper">自动适配 · 复古手帐</button></div>
+  <header class="site-head"><h1>My Little Site</h1><button class="site-btn" type="button">a button on that site</button></header>
   <div id="today"></div>
 </main>
 
@@ -85,6 +99,13 @@ TodayOfUs.addSource({ id: 'sleep', icon: '🌙', label: '作息', collect: funct
    3. Mount the page (or use TodayOfUs.gather(date) to build your own UI).
 ------------------------------------------------------------------ */
 var view = TodayOfUs.mount('#today');
+
+document.querySelectorAll('[data-site]').forEach(function (b) {
+  b.onclick = function () {
+    document.body.className = b.dataset.site ? 'site-' + b.dataset.site : '';
+    view.setTheme(b.dataset.site ? 'auto' : 'default');   // theme: 'auto' reads the page it sits in
+  };
+});
 
 document.querySelectorAll('[data-lang]').forEach(function (b) {
   b.onclick = function () {
